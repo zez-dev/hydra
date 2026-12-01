@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.1/linux-package-hydra-desktop/guide.md
+/:
+  en: 117ea1f207b4822a
+  zh: eb6df074bef3ce65
+/the-linux-deb-package-and-command-are-now-hydra-desktop:
+  en: 11cc94cd95bf3c86
+  zh: 1575e1c2c6cc01cb
+/the-linux-deb-package-and-command-are-now-hydra-desktop/change:
+  en: 0d9d523fc04789c9
+  zh: 6ab597282a3231a4
+/the-linux-deb-package-and-command-are-now-hydra-desktop/migration:
+  en: 05818be9795826af
+  zh: d1ec6a5e5cfec142

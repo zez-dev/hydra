@@ -244,7 +244,9 @@ export function createElectronBuilderConfig(
       // so the menu and dock would find no icon; this set holds the theme's sizes, resized from icon-windows.png.
       icon: fileURLToPath(new URL('../resources/linux-icons', import.meta.url)),
       category: 'Development',
-      executableName: 'hydra',
+      // Ubuntu's and Debian's `hydra` package (THC-Hydra) owns /usr/bin/hydra; the .deb registers this name there
+      // instead, and the binary, icons, and AppArmor profile carry it too. desktopName keeps the launcher hydra.desktop.
+      executableName: 'hydra-desktop',
       syncDesktopName: true,
       maintainer: 'zez-dev <278317123+zez-dev@users.noreply.github.com>',
       vendor: 'Hydra',
@@ -253,7 +255,15 @@ export function createElectronBuilderConfig(
       target: ['AppImage', 'deb'],
     },
     // Debian package names are lowercase; without this, electron-builder names the package after the product, Hydra.
-    deb: { packageName: 'hydra' },
+    // Hydra 0.3.x shipped as `hydra`, the name of Ubuntu's and Debian's THC-Hydra package, so apt treated each as the
+    // other's upgrade. The versioned Conflicts and Replaces name only those earlier Hydra packages, whose versions are
+    // below 1, and take over their files in /opt/Hydra, so THC-Hydra, version 9 and later, installs beside it. apt may
+    // settle the conflict by upgrading `hydra` to THC-Hydra rather than removing it, so the upgrade guide removes the
+    // earlier package first.
+    deb: {
+      packageName: 'hydra-desktop',
+      fpm: ['--conflicts', 'hydra (<< 1~)', '--replaces', 'hydra (<< 1~)'],
+    },
     // The default AppImage runtime loads libfuse2, which Ubuntu 22.04 and later do not install; toolset 1.0.3 is
     // electron-builder's static runtime, still marked beta, which bundles its own FUSE library.
     toolsets: { appimage: '1.0.3' },

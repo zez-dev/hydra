@@ -192,6 +192,8 @@ Use `package:desktop:linux:x64:unsigned:dir` to stop at the unpacked application
 
 Both packages install the icon set in `apps/desktop/resources/linux-icons/` at the hicolor icon theme's sizes, 16 to 512 px: electron-builder installs a single PNG only at its own size, and the theme has no 1024 px size, so the menu and dock would find no icon. The set is resized from `icon-windows.png`; regenerate it when that icon changes. Each window also carries the icon, which X11 desktops show for an AppImage started outside an installed launcher.
 
+The `.deb` is the package `hydra-desktop` and installs the command `/usr/bin/hydra-desktop`; the executable in both packages is `hydra-desktop`. Ubuntu and Debian ship THC-Hydra, a network login cracker, as the package `hydra` with the command `/usr/bin/hydra`, and Hydra 0.3.x used that package name, so apt treated each as the other's upgrade. The package's `Conflicts` and `Replaces` name only `hydra (<< 1~)`, so it installs beside THC-Hydra. While Hydra 0.3.x is installed, apt can settle that conflict by upgrading `hydra` to THC-Hydra instead of removing it, so the upgrade guide removes Hydra 0.3.x first. The launcher stays `hydra.desktop`, which keeps the windows' app ID. After packaging, the workflow runs `scripts/check-linux-deb-install.sh`, which installs the `.deb` beside THC-Hydra in both orders and, with the workflow's `takeover` input, records what installing over the published Hydra 0.3.1 `.deb` would do, then removes 0.3.1 and installs the `.deb`. The script installs and removes system packages, so never run it on a computer someone uses.
+
 <a id="macos-release-signing"></a>
 
 ## macOS release signing and diagnostics

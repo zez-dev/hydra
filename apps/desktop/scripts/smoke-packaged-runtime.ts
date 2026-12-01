@@ -17,7 +17,7 @@ const application = windows ? join(artifacts, 'win-unpacked')
   : linux ? join(artifacts, 'linux-unpacked')
     : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'Hydra.app', 'Contents')
 const resources = join(application, windows || linux ? 'resources' : 'Resources')
-const executable = windows ? join(application, 'Hydra.exe') : linux ? join(application, 'hydra') : join(application, 'MacOS', 'Hydra')
+const executable = windows ? join(application, 'Hydra.exe') : linux ? join(application, 'hydra-desktop') : join(application, 'MacOS', 'Hydra')
 const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
   resolveDesktopPackageTarget(target))
 if (windows && !values.unsigned) await verifyWindowsCode(application)

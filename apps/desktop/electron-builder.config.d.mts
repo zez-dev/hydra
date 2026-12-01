@@ -54,7 +54,7 @@ export interface DesktopElectronBuilderConfig {
   readonly linux: {
     readonly icon: string
     readonly category: 'Development'
-    readonly executableName: 'hydra'
+    readonly executableName: 'hydra-desktop'
     readonly syncDesktopName: true
     readonly maintainer: string
     readonly vendor: 'Hydra'
@@ -63,7 +63,8 @@ export interface DesktopElectronBuilderConfig {
     readonly target: readonly ['AppImage', 'deb']
   }
   readonly deb: {
-    readonly packageName: 'hydra'
+    readonly packageName: 'hydra-desktop'
+    readonly fpm: readonly ['--conflicts', 'hydra (<< 1~)', '--replaces', 'hydra (<< 1~)']
   }
   readonly toolsets: {
     readonly appimage: '1.0.3'

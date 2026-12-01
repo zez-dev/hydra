@@ -14,19 +14,25 @@ const LINUX = {
 }
 
 describe('Linux package configuration', () => {
-  it('builds an AppImage and a .deb whose executable and package name Hydra', () => {
+  it('builds an AppImage and a .deb whose executable and package are hydra-desktop, clear of THC-Hydra\'s hydra', () => {
     const config = createElectronBuilderConfig(LINUX, 'linux', 'x64')
     expect(config.linux).toMatchObject({
       target: ['AppImage', 'deb'],
-      executableName: 'hydra',
+      executableName: 'hydra-desktop',
       vendor: 'Hydra',
       category: 'Development',
     })
-    expect(config.deb).toEqual({ packageName: 'hydra' })
+    expect(config.deb.packageName).toBe('hydra-desktop')
     expect(config.linux.maintainer).not.toMatch(/deepseek/iu)
     expect(config.linux.description).toContain('not affiliated with or endorsed by DeepSeek')
     expect(config.artifactName).toBe('hydra-${version}-${os}-${arch}-unsigned.${ext}')
     expect(config.directories.output).toContain('linux-x64')
+  })
+
+  it('replaces only the earlier Hydra packages named hydra, below version 1, and provides no hydra', () => {
+    const config = createElectronBuilderConfig(LINUX, 'linux', 'x64')
+    expect(config.deb.fpm).toEqual(['--conflicts', 'hydra (<< 1~)', '--replaces', 'hydra (<< 1~)'])
+    expect(config.deb.fpm).not.toContain('--provides')
   })
 
   it('gives the .deb a homepage and ties Hydra windows to hydra.desktop', () => {

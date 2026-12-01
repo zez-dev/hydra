@@ -192,6 +192,8 @@ pnpm run package:desktop:linux:x64:unsigned
 
 两个包都按 hicolor 图标主题的尺寸（16 至 512 px）安装 `apps/desktop/resources/linux-icons/` 中的图标：electron-builder 对单个 PNG 只按其自身尺寸安装，而该主题没有 1024 px 尺寸，菜单与程序坞会找不到图标。这组图标由 `icon-windows.png` 缩放生成；该图标变更时需重新生成。每个窗口也带有该图标，X11 桌面会为未经已安装启动器启动的 AppImage 显示它。
 
+`.deb` 是软件包 `hydra-desktop`，安装命令 `/usr/bin/hydra-desktop`；两个包中的可执行文件都是 `hydra-desktop`。Ubuntu 与 Debian 以软件包 `hydra`（命令 `/usr/bin/hydra`）提供网络登录破解工具 THC-Hydra，而 Hydra 0.3.x 使用了同一软件包名，apt 因此把二者视为彼此的升级。该软件包的 `Conflicts` 与 `Replaces` 只指向 `hydra (<< 1~)`，因此它可与 THC-Hydra 并存安装。已安装 Hydra 0.3.x 时，apt 可能通过把 `hydra` 升级为 THC-Hydra 来解决该冲突，而不是移除它，因此升级指南先移除 Hydra 0.3.x。启动器仍为 `hydra.desktop`，以保持窗口的应用 ID。打包完成后，工作流运行 `scripts/check-linux-deb-install.sh`：它以两种顺序把 `.deb` 与 THC-Hydra 一同安装，并在启用工作流的 `takeover` 输入时，记录直接安装到已发布的 Hydra 0.3.1 `.deb` 之上会发生什么，然后移除 0.3.1 并安装该 `.deb`。该脚本会安装和移除系统软件包，切勿在有人使用的电脑上运行。
+
 <a id="macos-release-signing"></a>
 
 ## macOS 发布签名与诊断

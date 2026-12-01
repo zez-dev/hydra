@@ -6,6 +6,11 @@ name: Hydra desktop · Linux x64
 
 on:
   workflow_dispatch:
+    inputs:
+      takeover:
+        description: Also check the move from Hydra 0.3.1, the last package named hydra (downloads that release file once, which adds one to its download count)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,3 +54,15 @@ jobs:
             apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/*.deb
           if-no-files-found: error
           retention-days: 14
+
+      # The packages are kept above even when this check fails, so a failed run still leaves them to inspect.
+      - name: Install the .deb beside Ubuntu's own hydra package
+        env:
+          TAKEOVER: ${{ inputs.takeover }}
+        run: |
+          old=
+          if [ "$TAKEOVER" = true ]; then
+            old="$RUNNER_TEMP/hydra-0.3.1-linux-amd64-unsigned.deb"
+            curl -fsSL --retry 3 -o "$old" https://github.com/zez-dev/hydra/releases/download/v0.3.1/hydra-0.3.1-linux-amd64-unsigned.deb
+          fi
+          bash apps/desktop/scripts/check-linux-deb-install.sh apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts $old
