@@ -54,6 +54,7 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/client/ui-dockkit': { category: 'web-distribution', reason: 'Layout library bundled into the Web distribution.' },
   'packages/util/package-manifest': { category: 'declarations', reason: 'Shared package metadata declarations have no runtime mount.' },
   'packages/client/ui-brand-official': { category: 'optional', reason: "Upstream's brand, kept so upstream merges apply; Hydra's Web distribution mounts dsh-client-ui-brand-hydra instead." },
+  'packages/compaction/compaction-tool-result-pruner': { category: 'optional', reason: 'Mounted disabled in dsh-base and the Web agent presets, since trimming rewrites history a server has cached; a deployment enables it to trade those re-reads for fewer summaries.' },
   'packages/finance/market-data': { category: 'optional', reason: 'Mounted disabled in dsh-base; a deployment enables the market-data service for research.' },
   'packages/finance/tool-market': { category: 'optional', reason: 'Mounted disabled in dsh-base; a deployment enables the market tools together with the market-data service.' },
   'packages/goal/goal-resume-on-open': { category: 'optional', reason: 'Mounted disabled in dsh-base; a deployment opts in to resuming an active goal when its session opens.' },

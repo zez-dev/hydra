@@ -497,10 +497,14 @@
     - id: session-checkpoint-policy
       name: '@deepseek-ai/dsh-session-checkpoint-policy'
 
-    # Compacts oversized tool results before the broader conversation compactor
-    # runs, preserving the model-visible result within the configured budget.
+    # Trims oversized tool results before the broader conversation compactor
+    # summarizes. Off: each trim rewrites history a server has already cached,
+    # so it reads the conversation again from the first trimmed result, and near
+    # the pressure threshold that repeats every few tool calls. `disabled: false`
+    # trades those re-reads for fewer summaries.
     - id: tool-result-pruner
       name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+      disabled: true
       config:
         thresholdChars: 8192
         headChars: 4096

@@ -1,0 +1,12 @@
+version: 1
+scenario: compaction-no-trim
+profile: headless
+composition: compaction-no-trim
+recording: authored
+platform: posix
+header:
+  class: compaction-no-trim
+  pin: true
+  systemPromptSource: compaction-recovery
+  toolSchemasSource: compaction-recovery
+  changes: 1

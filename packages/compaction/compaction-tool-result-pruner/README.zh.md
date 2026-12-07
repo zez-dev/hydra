@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-当工具输出经常主导对话窗口时，在 `dsh-compaction-basic` 旁挂载本包。修剪会改变模型看到的内容——更短的结果——并让压缩有更少的历史需要压缩。
+当工具输出经常主导对话窗口时，在 `dsh-compaction-basic` 旁挂载本包。修剪会改变模型看到的内容——更短的结果——并让压缩有更少的历史需要压缩。随附的 `dsh` 基础 profile 与 Standard、Lean、PTC、Cordis 这四个 Web 智能体预设以 `disabled: true` 挂载本包，因此由 `dsh-compaction-basic` 改为生成摘要。在 `headless`、`sdk` 与 `acp` profile 中，`disabled: false` 的补丁行 `- id: tool-result-pruner` 即可恢复修剪；Web 智能体预设保留自己的行，重新启用方法见[升级指南](../../../docs/upgrade-guide/v0.3.1/tool-result-pruner-off-by-default/guide.zh.md)。
 
 ### 最小可用组合
 
@@ -134,6 +134,7 @@ kind: "package-reference"
 - **剪枝只基于语法**——它保留开头与结尾，不解释中间哪些行在语义上重要。
 - **字素簇可能被拆分**——按码点切片可保护代理项对，但不会执行考虑区域设置的字素簇分割。
 - **被删去的未读部分需要多一次往返**——当模型尚未读过的结果必须被修剪时，模型只能看到其头部与尾部，需要以更窄的范围重新调用。
+- **每次修剪都会让服务器重新读取对话**——修剪已读结果会从该结果起改写带前缀缓存的服务器已持有的历史；在压力阈值附近，每个新的大结果都可能在几次工具调用内引发又一次修剪，这正是随附 profile 不启用本包的原因。
 
 <a id="dev-note"></a>
 ### 开发备注

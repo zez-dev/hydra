@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount this package next to `dsh-compaction-basic` when tool output regularly dominates the conversation window. Trimming changes what the model sees — shorter results — and gives compaction less history to condense.
+Mount this package next to `dsh-compaction-basic` when tool output regularly dominates the conversation window. Trimming changes what the model sees — shorter results — and gives compaction less history to condense. The shipped `dsh` base profile and the Standard, Lean, PTC, and Cordis Web agent presets mount it with `disabled: true`, so `dsh-compaction-basic` summarizes instead. In the `headless`, `sdk`, and `acp` profiles, a patch row `- id: tool-result-pruner` with `disabled: false` trims again; a Web agent preset keeps its own row, which the [upgrade guide](../../../docs/upgrade-guide/v0.3.1/tool-result-pruner-off-by-default/guide.md) turns back on.
 
 ### Smallest working composition
 
@@ -134,6 +134,7 @@ These limits define when trimming is a poor fit or needs special care; they are 
 - **Pruning is syntactic** — it retains the beginning and end without interpreting which middle lines are semantically important.
 - **Grapheme clusters can split** — code-point slicing protects surrogate pairs but does not perform locale-aware grapheme segmentation.
 - **A cut unread span costs a round trip** — when a result the model has not read must be trimmed, the model sees only its head and tail and has to repeat the call with a narrower range.
+- **Each trim makes a server read the conversation again** — trimming a read result rewrites history a server with a prefix cache already holds, from that result on; near the pressure threshold each new large result can bring another trim within a few tool calls, which is why the shipped profiles leave this package off.
 
 <a id="dev-note"></a>
 ### Dev Note

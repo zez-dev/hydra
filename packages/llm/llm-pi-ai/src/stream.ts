@@ -14,6 +14,7 @@ import type { FinishReason, StreamChunk, TokenUsage, ToolCallId } from '@deepsee
 import { isContextOverflow } from '@earendil-works/pi-ai/utils/overflow'
 import type { AssistantMessage, AssistantMessageEvent, Usage as PiUsage } from '@earendil-works/pi-ai'
 import { toPiReplayState } from './replay.ts'
+import { storedArgumentsText } from './tool-call-text.ts'
 
 /**
  * Map pi-ai usage (reasoning folded into output by pi-ai).
@@ -155,6 +156,8 @@ const RECEIVED_ARGUMENTS = '\n\nReceived arguments:\n'
  * `finish` chunks (the harness protocol's other error-delivery style). A
  * completed tool call whose arguments are not one JSON object keeps its raw
  * text, so the tool runtime answers that call with an error the model reads.
+ * A completed call whose streamed text is strict JSON for its parsed
+ * arguments keeps that text exactly, so later requests resend it unchanged.
  * @param events - one assistant turn's pi-ai event stream.
  * @param contextWindow - resolved catalog capacity for usage-based overflow detection.
  * @param callerSignal - caller cancellation state; an aborted caller makes any
@@ -235,7 +238,7 @@ export async function* toStreamChunks(
             // pi-ai hands back the PARSED arguments, or `{}` with an `argumentsError` that ends with the
             // provider's raw text; the harness vocabulary keeps the raw string.
             arguments: error === undefined
-              ? JSON.stringify(event.toolCall.arguments)
+              ? storedArgumentsText(streamedArguments.get(event.contentIndex), event.toolCall.arguments)
               : marker >= 0 ? error.slice(marker + RECEIVED_ARGUMENTS.length) : streamedArguments.get(event.contentIndex) ?? '',
           },
         }

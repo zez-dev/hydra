@@ -1,0 +1,44 @@
+# No patch here configures the tool-result pruner, so the base profile's row
+# decides whether an earlier tool result is trimmed before compaction
+# summarizes. With 1,800 tokens of headroom and a 1,000-token output
+# reservation, compaction starts above 10,200 tokens; the `thresholdTokens`
+# that `compaction/pressure` logs, 10,400, is the window-fit figure instead.
+# The 9,516 priced after `seq 1 2000` (8,893 characters) stays below it,
+# `seq 2001 3000` (5,000 characters) pushes past it, and the checkpoint that
+# replaces the span through the first result leaves 8,539. An enabled pruner
+# instead cuts that already-read first result, leaving 9,885 tokens, so no
+# summary runs and this replay fails.
+
+- id: agent-instructions
+  disabled: true
+
+- id: llm-deepseek
+  name: '@deepseek-ai/dsh-llm-deepseek-api-key'
+  disabled: true
+
+- id: session-persistence-jsonl
+  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  config:
+    root: !!js dshHomePath('sessions')
+    compression: none
+
+- id: compaction-basic
+  name: '@deepseek-ai/dsh-compaction-basic'
+  config:
+    thresholdRatio: 0.8
+    headroomTokens: 1800
+    retainTokens: 20
+
+- insert:
+    - id: llm-replay
+      name: '@deepseek-ai/dsh-llm-replay'
+      config:
+        providers:
+          - id: deepseek-official
+            name: DeepSeek
+            models:
+              - id: deepseek-v4-flash
+                contextWindow: 13000
+                defaultMaxTokens: 1000
+    - id: compaction-working-directory
+      name: '../../../packages/test-support/session-snapshot/tests/fixtures/compaction-working-directory.ts'

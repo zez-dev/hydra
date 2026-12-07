@@ -66,6 +66,7 @@ import type { ResolvedPiAiProviderProfile } from './config.ts'
 import { requestImageTarget, toPiContext } from './context.ts'
 import { conversationUpdates, createModels, getSupportedThinkingLevels } from './models.ts'
 import { toStreamChunks } from './stream.ts'
+import { toolCallTexts, withStoredToolCallText } from './tool-call-text.ts'
 
 /**
  * Initially active declaration added to an Anthropic request whose projected
@@ -492,22 +493,30 @@ export class PiAiAdapter extends LlmAdapter {
             maxBytes: profile.requestImageMaxBytes,
           },
         }, onReplayDegrade, updates.systemPromptUpdate === 'in-history')
-      const open = (level: ModelThinkingLevel | undefined, keep: boolean): AsyncGenerator<StreamChunk> => toStreamChunks(
-        snapshot.models().streamSimple(piModel, context, {
-          ...profileOptions(profile, auto ? undefined : reasoning, apiKey),
-          ...options.temperature === undefined ? {} : { temperature: options.temperature },
-          ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
-          ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
-          signal: watchdog.signal,
-          // Profile headers are deployment-owned; attribution names are
-          // Harness-owned and therefore win collisions.
-          headers: requestHeaders(profile.headers),
-          ...level === undefined && !keep ? {} : { onPayload: (payload: unknown) => withTemplateFields(payload, level, keep) },
-        }),
-        model.contextWindow,
-        options.signal,
-        model.id,
-      )[Symbol.asyncIterator]()
+      // pi-ai serializes replayed tool-call arguments again; a chat-completions
+      // body gets back each call's stored text where pi-ai kept the call's id.
+      const texts = model.api === 'openai-completions' ? toolCallTexts(request.messages) : new Map<string, string[]>()
+      const open = (level: ModelThinkingLevel | undefined, keep: boolean): AsyncGenerator<StreamChunk> => {
+        const fields = level !== undefined || keep
+        return toStreamChunks(
+          snapshot.models().streamSimple(piModel, context, {
+            ...profileOptions(profile, auto ? undefined : reasoning, apiKey),
+            ...options.temperature === undefined ? {} : { temperature: options.temperature },
+            ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
+            ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
+            signal: watchdog.signal,
+            // Profile headers are deployment-owned; attribution names are
+            // Harness-owned and therefore win collisions.
+            headers: requestHeaders(profile.headers),
+            ...!fields && texts.size === 0 ? {} : {
+              onPayload: (payload: unknown) => withStoredToolCallText(fields ? withTemplateFields(payload, level, keep) : payload, texts),
+            },
+          }),
+          model.contextWindow,
+          options.signal,
+          model.id,
+        )[Symbol.asyncIterator]()
+      }
       let iterator = open(injected, preserve)
       /** Whether this attempt added fields the server may still refuse. */
       let checking = injected !== undefined || preserve

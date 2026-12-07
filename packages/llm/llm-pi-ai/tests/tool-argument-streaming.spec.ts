@@ -93,6 +93,31 @@ describe('streamed tool-call arguments (patched pi-ai)', () => {
     expect(final).toEqual(args)
   })
 
+  it('openai-completions keeps the text the model streamed when it is strict JSON for the parsed arguments', async () => {
+    const spaced = '{ "file_path" : "notes.md",\n  "count": 1.0 }'
+    // `\q` is not a JSON escape: pi-ai repairs the text before parsing, so only canonical JSON can be stored.
+    const repairable = '{"file_path": "C:\\q"}'
+    const call = (index: number, fields: Record<string, unknown>) => JSON.stringify({
+      choices: [{ delta: { tool_calls: [{ index, ...fields }] }, index: 0, finish_reason: null }],
+    })
+    const server = await mockServer([{ events: [
+      call(0, { id: 'call_1', type: 'function', function: { name: 'write', arguments: '' } }),
+      call(0, { function: { arguments: spaced.slice(0, 9) } }),
+      call(0, { function: { arguments: spaced.slice(9) } }),
+      call(1, { id: 'call_2', type: 'function', function: { name: 'read', arguments: repairable } }),
+      '{"choices":[{"delta":{},"index":0,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":3,"completion_tokens":1}}',
+      '[DONE]',
+    ] }])
+    const assembler = new BlockAssembler()
+    for await (const chunk of toStreamChunks(streamCompletions(model('openai-completions', server.url), context, { apiKey: 'test-key' }))) {
+      assembler.push(chunk)
+    }
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: 'call_1', name: 'write', arguments: spaced },
+      { type: 'tool-call', id: 'call_2', name: 'read', arguments: '{"file_path":"C:\\\\q"}' },
+    ])
+  })
+
   it('anthropic-messages parses arguments once, at the end of the call', async () => {
     const server = await mockServer([{ events: [
       anthropicMessageStart,

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { createUserMessage, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createAssistantMessage, createToolResultMessage, createUserMessage, ReasoningEffortId, ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 const configurations = new WeakMap<Context, Awaited<ReturnType<typeof liveConfig>>>()
@@ -162,6 +162,24 @@ describe('hand-declared providers', () => {
     expect(first?.['chat_template_kwargs']).toEqual(KEEP_REASONING)
     expect(second?.['chat_template_kwargs']).toEqual(KEEP_REASONING)
     expect(unrequested).not.toHaveProperty('chat_template_kwargs')
+  })
+
+  it('resends each earlier tool call with the arguments text the model wrote', async () => {
+    const server = await mockServer([{ events: textEvents }, { events: textEvents }])
+    // Spacing, a line break, and `1.0` are what pi-ai's own serialization would change.
+    const spaced = '{ "command" : "ls -la",\n  "timeoutMs": 1.0 }'
+    const history = [
+      createUserMessage({ content: [{ type: 'text', text: 'list' }], source: { kind: 'test' } }),
+      createAssistantMessage({ source: { provider: 'acme-gateway', model: 'acme-large' }, content: [
+        { type: 'tool-call', id: ToolCallId('call_1'), name: 'bash', arguments: spaced },
+      ] }),
+      createToolResultMessage({ callId: ToolCallId('call_1'), content: [{ type: 'text', text: 'a.txt' }], isError: false }),
+    ]
+    for (const route of [gateway(`${server.url}/v1`), gateway(`${server.url}/v1`, { preserveThinking: false })]) {
+      await assemble(await harness(route), { provider: 'acme-gateway', model: 'acme-large', messages: history })
+    }
+    const sent = server.requests as { messages: { tool_calls?: { function: { arguments: string } }[] }[] }[]
+    expect(sent.map(body => body.messages[1]?.tool_calls?.[0]?.function.arguments)).toEqual([spaced, spaced])
   })
 
   it('keeps kwargs a model\'s own compat sets over the fields that keep reasoning', async () => {
